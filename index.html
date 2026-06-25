@@ -1,0 +1,195 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>XYZ Restaurant - Admin Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+    <style>
+        :root { 
+            --bg-main: #000000; 
+            --bg-surface: #0a0a0a; 
+            --gold: #c5a880; 
+            --gold-gradient: linear-gradient(135deg, #e5c088 0%, #a37c3f 100%);
+            --text-primary: #ffffff; 
+            --text-secondary: #8c8c8c;
+            --border-color: rgba(197, 168, 128, 0.1); 
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body { font-family: 'Inter', sans-serif; background-color: var(--bg-main); color: var(--text-primary); padding: 30px; }
+        
+        /* Auth Screen Viewport Box */
+        #authScreen { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: #000; z-index: 9999; display: flex; flex-direction: column; justify-content: center; align-items: center; }
+        .lock-box { background: var(--bg-surface); border: 1px solid var(--gold); padding: 40px; border-radius: 8px; text-align: center; max-width: 400px; width: 90%; }
+        .lock-input { width: 100%; padding: 12px; font-size: 1.2rem; background: #000; border: 1px solid var(--border-color); color: #fff; text-align: center; border-radius: 4px; margin: 20px 0; outline: none; letter-spacing: 4px; }
+        .lock-input:focus { border-color: var(--gold); }
+
+        header { border-bottom: 1px solid var(--border-color); padding-bottom: 20px; margin-bottom: 30px; display: flex; justify-content: space-between; align-items: center; }
+        h1 { font-family: 'Cinzel', serif; color: var(--gold); letter-spacing: 2px; }
+        
+        .earnings-card { background: var(--gold-gradient); color: #000; padding: 12px 25px; border-radius: 6px; font-weight: bold; text-align: right; }
+        .earnings-card p { font-size: 0.8rem; text-transform: uppercase; letter-spacing: 1px; color: rgba(0,0,0,0.6); }
+        .earnings-amount { font-size: 1.5rem; font-family: 'Cinzel', serif; }
+
+        /* 3 Box Panel System Grid Layout */
+        .panel-3box-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 25px; }
+        @media (max-width: 1024px) { .panel-3box-grid { grid-template-columns: 1fr; } }
+        
+        .column-box { background: var(--bg-surface); border: 1px solid var(--border-color); border-radius: 8px; padding: 20px; min-height: 70vh; }
+        .column-box h2 { font-family: 'Cinzel', serif; font-size: 1.15rem; color: var(--gold); margin-bottom: 20px; border-bottom: 1px solid var(--border-color); padding-bottom: 10px; display: flex; justify-content: space-between; }
+        
+        .order-card { background: #0f0f0f; border: 1px solid rgba(255,255,255,0.03); padding: 15px; border-radius: 6px; margin-bottom: 15px; }
+        .table-tag { display: inline-block; border: 1px solid var(--gold); color: var(--gold); padding: 2px 6px; font-weight: bold; font-size: 0.8rem; margin-bottom: 10px; }
+        
+        .item-row { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; color: #ccc; }
+        .total-row { border-top: 1px dashed var(--border-color); margin-top: 10px; padding-top: 8px; display: flex; justify-content: space-between; font-weight: bold; }
+        
+        .action-btn-stack { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+        .btn-action { width: 100%; padding: 10px; font-size: 0.8rem; font-weight: bold; text-transform: uppercase; border: none; cursor: pointer; border-radius: 4px; }
+        .btn-comp { background: #2ec4b6; color: #000; }
+        .btn-rej { background: #e71d36; color: #fff; }
+        
+        .status-badge { display: inline-block; padding: 3px 8px; font-size: 0.75rem; font-weight: bold; border-radius: 3px; float: right; }
+        .badge-success { background: rgba(46,196,182,0.15); color: #2ec4b6; }
+        .badge-danger { background: rgba(231,29,54,0.15); color: #e71d36; }
+    </style>
+</head>
+<body>
+
+    <div id="authScreen">
+        <div class="lock-box">
+            <h2 style="font-family:'Cinzel', serif; color:var(--gold);">ENTER SYSTEM PIN</h2>
+            <input type="password" id="pinField" class="lock-input" placeholder="•••••" maxlength="5">
+            <button class="btn-action btn-comp" onclick="verifyPinCode()" style="padding:12px;">Unlock Console</button>
+        </div>
+    </div>
+
+    <header>
+        <h1>Admin Panel</h1>
+        <div class="earnings-card">
+            <p>Total Earnings</p>
+            <div class="earnings-amount" id="revenueCountBox">₹0</div>
+        </div>
+    </header>
+
+    <div class="panel-3box-grid">
+        <div class="column-box">
+            <h2>Live Incoming Orders <span style="color:var(--gold);" id="countNew">0</span></h2>
+            <div id="boxNewOrders"></div>
+        </div>
+        <div class="column-box" style="background: rgba(46,196,182,0.01);">
+            <h2>Completed Orders <span style="color:#2ec4b6;" id="countComp">0</span></h2>
+            <div id="boxCompletedOrders"></div>
+        </div>
+        <div class="column-box" style="background: rgba(231,29,54,0.01);">
+            <h2>Rejected Orders <span style="color:#e71d36;" id="countRej">0</span></h2>
+            <div id="boxRejectedOrders"></div>
+        </div>
+    </div>
+
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+    <script>
+        const firebaseConfig = {
+            apiKey: "AIzaSyB0dr4MePFWZa8reDJtQvSJ2ZP5XKh6ij4",
+            authDomain: "xyzhotel-25a7a.firebaseapp.com",
+            projectId: "xyzhotel-25a7a",
+            storageBucket: "xyzhotel-25a7a.firebasestorage.app",
+            messagingSenderId: "429577002228",
+            appId: "1:429577002228:web:0dc3d87b31e3325b25d2a1",
+            measurementId: "G-Z964MQ7220"
+        };
+        firebase.initializeApp(firebaseConfig);
+        const db = firebase.firestore();
+
+        function verifyPinCode() {
+            const input = document.getElementById('pinField').value;
+            if(input === "12340") {
+                document.getElementById('authScreen').style.display = "none";
+                startLiveSystemListener();
+            } else {
+                alert("Incorrect PIN Code! Access Denied.");
+                document.getElementById('pinField').value = "";
+            }
+        }
+
+        function startLiveSystemListener() {
+            db.collection("orders").orderBy("timestamp", "desc").onSnapshot(snapshot => {
+                const liveBox = document.getElementById("boxNewOrders");
+                const compBox = document.getElementById("boxCompletedOrders");
+                const rejBox = document.getElementById("boxRejectedOrders");
+                
+                liveBox.innerHTML = ""; 
+                compBox.innerHTML = ""; 
+                rejBox.innerHTML = "";
+
+                let revenueTotal = 0;
+                let cNew = 0, cComp = 0, cRej = 0;
+
+                snapshot.docs.forEach(doc => {
+                    const order = doc.data();
+                    const id = doc.id;
+                    const table = order.tableNumber || "N/A";
+                    const status = order.status || "New";
+
+                    if(status === "Completed") {
+                        revenueTotal += Number(order.grandTotal || 0);
+                    }
+
+                    let itemsHtml = "";
+                    if(order.items && Array.isArray(order.items)) {
+                        order.items.forEach(i => {
+                            itemsHtml += `<div class="item-row"><span>${i.quantity}x ${i.name}</span><span>₹${i.total}</span></div>`;
+                        });
+                    }
+
+                    const card = document.createElement("div");
+                    card.className = "order-card";
+                    
+                    if(status === "New") {
+                        cNew++;
+                        card.innerHTML = `
+                            <span class="table-tag">Table ${table}</span>
+                            <div>${itemsHtml}</div>
+                            <div class="total-row"><span>Total:</span><span>₹${order.grandTotal}</span></div>
+                            <div class="action-btn-stack">
+                                <button class="btn-action btn-comp" onclick="routeStatus('${id}', 'Completed')">Mark Complete</button>
+                                <button class="btn-action btn-rej" onclick="routeStatus('${id}', 'Rejected')">Reject Order</button>
+                            </div>
+                        `;
+                        liveBox.appendChild(card);
+                    } else if(status === "Completed") {
+                        cComp++;
+                        card.innerHTML = `
+                            <span class="table-tag" style="border-color:#2ec4b6; color:#2ec4b6;">Table ${table}</span>
+                            <span class="status-badge badge-success">✔️ Completed</span>
+                            <div>${itemsHtml}</div>
+                            <div class="total-row"><span>Total Paid:</span><span>₹${order.grandTotal}</span></div>
+                        `;
+                        compBox.appendChild(card);
+                    } else if(status === "Rejected") {
+                        cRej++;
+                        card.innerHTML = `
+                            <span class="table-tag" style="border-color:#e71d36; color:#e71d36;">Table ${table}</span>
+                            <span class="status-badge badge-danger">❌ Rejected</span>
+                            <div>${itemsHtml}</div>
+                            <div class="total-row"><span>Cancelled:</span><span>₹${order.grandTotal}</span></div>
+                        `;
+                        rejBox.appendChild(card);
+                    }
+                });
+
+                document.getElementById('revenueCountBox').innerText = `₹${revenueTotal}`;
+                document.getElementById('countNew').innerText = cNew;
+                document.getElementById('countComp').innerText = cComp;
+                document.getElementById('countRej').innerText = cRej;
+            });
+        }
+
+        function routeStatus(id, newStatus) {
+            db.collection("orders").doc(id).update({ status: newStatus })
+            .catch(err => console.error(err));
+        }
+    </script>
+</body>
+</html>
